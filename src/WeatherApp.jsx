@@ -7,13 +7,11 @@ import {
   CardContent,
   Chip,
   CircularProgress,
-  Tooltip,
   Typography
 } from '@mui/material';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import AddLocationAltRounded from '@mui/icons-material/AddLocationAltRounded';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
-import CloudQueueRounded from '@mui/icons-material/CloudQueueRounded';
 import LocationOnRounded from '@mui/icons-material/LocationOnRounded';
 import MyLocationRounded from '@mui/icons-material/MyLocationRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
@@ -45,7 +43,6 @@ function getGreeting() {
 }
 
 export default function WeatherApp() {
-  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY?.trim() ?? '';
   const [query, setQuery] = useState('');
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -66,10 +63,6 @@ export default function WeatherApp() {
   }
 
   const updateInfo = useCallback(async (city) => {
-    if (!apiKey) {
-      setError('Add your OpenWeatherMap API key to .env.local to load live weather.');
-      return;
-    }
     requestController.current?.abort();
     const controller = new AbortController();
     requestController.current = controller;
@@ -79,7 +72,7 @@ export default function WeatherApp() {
     setGeoMessage('');
 
     try {
-      const result = await getWeatherInfo(city, apiKey, controller.signal);
+      const result = await getWeatherInfo(city, controller.signal);
       setWeather(result);
       rememberCity(result.city);
       setQuery('');
@@ -91,12 +84,12 @@ export default function WeatherApp() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [apiKey]);
+  }, []);
 
   useEffect(() => {
-    if (apiKey) void updateInfo(DEFAULT_CITY);
+    void updateInfo(DEFAULT_CITY);
     return () => requestController.current?.abort();
-  }, [apiKey, updateInfo]);
+  }, [updateInfo]);
 
   function selectCity(city) {
     setQuery(city);
@@ -104,10 +97,6 @@ export default function WeatherApp() {
   }
 
   function useMyLocation() {
-    if (!apiKey) {
-      setError('Add your OpenWeatherMap API key to .env.local to load live weather.');
-      return;
-    }
     if (!navigator.geolocation) {
       setGeoMessage('Location is not supported by this browser. Search for a city instead.');
       return;
@@ -122,7 +111,7 @@ export default function WeatherApp() {
         const controller = new AbortController();
         requestController.current = controller;
         try {
-          const result = await getWeatherInfo({ lat: coords.latitude, lon: coords.longitude }, apiKey, controller.signal);
+          const result = await getWeatherInfo({ lat: coords.latitude, lon: coords.longitude }, controller.signal);
           setWeather(result);
           rememberCity(result.city);
           setGeoMessage('');
@@ -177,23 +166,19 @@ export default function WeatherApp() {
               <Typography component="h1" className="welcome-title">{greeting}, <em>India.</em></Typography>
               <Typography className="welcome-subtitle">A little sunshine, a little rain — stay one step ahead of the day.</Typography>
             </div>
-            <Tooltip title={apiKey ? 'Use your current location' : 'Add an OpenWeatherMap key first'}>
-              <span>
-                <Button
-                  className="location-button"
-                  variant="outlined"
-                  startIcon={<MyLocationRounded />}
-                  onClick={useMyLocation}
-                  disabled={loading || !apiKey}
-                >
-                  Use my location
-                </Button>
-              </span>
-            </Tooltip>
+            <Button
+              className="location-button"
+              variant="outlined"
+              startIcon={<MyLocationRounded />}
+              onClick={useMyLocation}
+              disabled={loading}
+            >
+              Use my location
+            </Button>
           </section>
 
           <section className="search-section" aria-label="Find a city">
-            <SearchBox value={query} onChange={setQuery} onSearch={updateInfo} loading={loading} ready={Boolean(apiKey)} />
+            <SearchBox value={query} onChange={setQuery} onSearch={updateInfo} loading={loading} />
             <div className="city-suggestions">
               <span className="suggestion-label"><LocationOnRounded /> POPULAR</span>
               {INDIAN_CITIES.map((city) => (
@@ -201,7 +186,7 @@ export default function WeatherApp() {
                   key={city}
                   className="city-chip"
                   onClick={() => selectCity(city)}
-                  disabled={loading || !apiKey}
+                  disabled={loading}
                 >
                   {city}
                 </Button>
@@ -210,12 +195,6 @@ export default function WeatherApp() {
           </section>
 
           {geoMessage && <Alert className="geo-alert" severity="info" icon={<AddLocationAltRounded />}>{geoMessage}</Alert>}
-          {!apiKey && (
-            <Alert className="api-alert" severity="warning" icon={<CloudQueueRounded />}>
-              <strong>Connect your weather key to get live conditions.</strong>
-              <span> Add <code>VITE_OPENWEATHER_API_KEY</code> to <code>.env.local</code>, then restart the app. See the README for setup.</span>
-            </Alert>
-          )}
           {error && (
             <Alert
               className="weather-alert"
@@ -251,7 +230,7 @@ export default function WeatherApp() {
                     <Typography className="empty-copy">
                       Search for a city to see its current temperature, wind, humidity and more — all in one place.
                     </Typography>
-                    <Button className="empty-action" endIcon={<ArrowForwardRounded />} onClick={() => selectCity(DEFAULT_CITY)} disabled={!apiKey}>
+                    <Button className="empty-action" endIcon={<ArrowForwardRounded />} onClick={() => selectCity(DEFAULT_CITY)}>
                       Start with New Delhi
                     </Button>
                   </CardContent>
@@ -275,7 +254,7 @@ export default function WeatherApp() {
 
         <footer className="app-footer">
           <span><span className="footer-sun">☼</span> Made for the many moods of India.</span>
-          <span>Weather data by OpenWeatherMap <span className="footer-divider">·</span> Temperatures in °C</span>
+          <span>Weather data by Open-Meteo <span className="footer-divider">·</span> Temperatures in °C</span>
         </footer>
       </div>
       {loading && <CircularProgress className="page-progress" size={22} aria-label="Loading weather data" />}
