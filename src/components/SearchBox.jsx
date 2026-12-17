@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, InputAdornment, TextField } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
-export default function SearchBox({ value, onChange, onSearch, loading, ready }) {
+export default function SearchBox({ value, onChange, onSearch, loading }) {
   const [validationMessage, setValidationMessage] = useState('');
 
   function handleSubmit(event) {
@@ -27,8 +27,7 @@ export default function SearchBox({ value, onChange, onSearch, loading, ready })
         placeholder="Search any Indian city..."
         aria-label="Search a city"
         error={Boolean(validationMessage)}
-        helperText={validationMessage || (ready ? 'Try Delhi, Mumbai, Bengaluru...' : 'Add your API key to enable weather search.')}
-        disabled={!ready}
+        helperText={validationMessage || 'Try Delhi, Mumbai, Bengaluru...'}
         slotProps={{
           input: {
             startAdornment: (
@@ -42,7 +41,7 @@ export default function SearchBox({ value, onChange, onSearch, loading, ready })
       <Button
         type="submit"
         variant="contained"
-        disabled={loading || !ready}
+        disabled={loading}
         startIcon={<SearchRoundedIcon />}
         className="search-submit"
       >
